@@ -2,6 +2,7 @@ load("@npm//:@commitlint/cli/package_json.bzl", commitlint_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@rules_shellcheck//:def.bzl", "shellcheck_test")
 
@@ -106,6 +107,49 @@ sh_test(
     data = [
         "Cargo.toml",
         "//js/packages/quary-extension:package.json",
+    ],
+)
+
+sh_test(
+    name = "sql_template_lint",
+    size = "small",
+    srcs = [".hacking/scripts/sql_template_lint.sh"],
+    args = ["$(rootpath @sqruff//:cli)"],
+    data = [
+        "//rust/core:sql_templates",
+        "@sqruff//:cli",
+    ],
+)
+
+sh_binary(
+    name = "buf",
+    srcs = [".hacking/scripts/buf.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = ["@buf//:cli"],
+)
+
+sh_test(
+    name = "proto_check",
+    size = "small",
+    srcs = [".hacking/scripts/proto_check.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = glob(["proto/quary/**/*.proto"]) + [
+        "buf.work.yaml",
+        "proto/buf.yaml",
+        "@buf//:cli",
+    ],
+)
+
+sh_binary(
+    name = "proto_generate",
+    srcs = [".hacking/scripts/proto_generate.sh"],
+    args = [
+        "$(rootpath @buf//:cli)",
+        "$(rootpath @rules_rust//rust/toolchain:current_rustfmt_toolchain)",
+    ],
+    data = [
+        "@buf//:cli",
+        "@rules_rust//rust/toolchain:current_rustfmt_toolchain",
     ],
 )
 

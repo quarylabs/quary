@@ -247,12 +247,20 @@
   "moduleExtensions": {
     "//:tools.bzl%tools": {
       "general": {
-        "bzlTransitiveDigest": "RdtsQ4f7KADyXOHqUCXKgfugfD4B48TfkcA96bZY9/E=",
+        "bzlTransitiveDigest": "KiIOp1J5DxsodONysjFHyUtHQ9WP77I95FTQMZNx5vY=",
         "usagesDigest": "SSJDFH2AkWgnUy4ClQGRCreB3JclNeWweG6AXEiHanM=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
+          "buf": {
+            "repoRuleId": "@@//:tools.bzl%_buf_repo",
+            "attributes": {}
+          },
           "ratchet": {
             "repoRuleId": "@@//:tools.bzl%_ratchet_repo",
+            "attributes": {}
+          },
+          "sqruff": {
+            "repoRuleId": "@@//:tools.bzl%_sqruff_repo",
             "attributes": {}
           }
         }
