@@ -133,6 +133,15 @@ importers:
       '@quary/eslint-config-shared':
         specifier: workspace:*
         version: link:../eslint-config-shared
+      '@secretlint/secretlint-formatter-sarif':
+        specifier: 10.2.2
+        version: 10.2.2
+      '@secretlint/secretlint-rule-no-dotenv':
+        specifier: 10.2.2
+        version: 10.2.2
+      '@secretlint/secretlint-rule-preset-recommend':
+        specifier: 10.2.2
+        version: 10.2.2
       '@types/assert':
         specifier: ^1.5.11
         version: 1.5.11
