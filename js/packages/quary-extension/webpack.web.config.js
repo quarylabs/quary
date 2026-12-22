@@ -49,7 +49,9 @@ module.exports = (
         fs: false,
         crypto: require.resolve('crypto-browserify'),
         request: false,
-        buffer: require.resolve('buffer'),
+        buffer: require.resolve('buffer/'),
+        events: require.resolve('events/'),
+        string_decoder: require.resolve('string_decoder/'),
         vm: require.resolve('vm-browserify'),
       },
     },
@@ -87,7 +89,7 @@ module.exports = (
         process: 'process/browser', // provide a shim for the global `process` variable
       }),
       new webpack.ProvidePlugin({
-        Buffer: ['buffer', 'Buffer'],
+        Buffer: [require.resolve('buffer/'), 'Buffer'],
       }),
       new webpack.DefinePlugin({
         __MODE__: JSON.stringify(STAGE),
