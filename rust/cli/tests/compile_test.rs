@@ -1,17 +1,16 @@
-use assert_cmd::Command;
+mod common;
+
+use common::quary;
 use tempfile::tempdir;
 
 #[test]
 fn test_compile_model_does_not_exist() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init"])
         .assert()
@@ -23,8 +22,7 @@ fn test_compile_model_does_not_exist() {
     std::fs::write(broken_file_location, broken_file).unwrap();
 
     // Compile should fail
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["compile"])
         .assert()
@@ -33,15 +31,12 @@ fn test_compile_model_does_not_exist() {
 
 #[test]
 fn test_compile_test_refers_to_nonexistant_model() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init"])
         .assert()
@@ -53,8 +48,7 @@ fn test_compile_test_refers_to_nonexistant_model() {
     std::fs::write(broken_file_location, broken_file).unwrap();
 
     // Compile should fail
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["compile"])
         .assert()
@@ -63,15 +57,12 @@ fn test_compile_test_refers_to_nonexistant_model() {
 
 #[test]
 fn test_model_is_self_referencing() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init"])
         .assert()
@@ -83,8 +74,7 @@ fn test_model_is_self_referencing() {
     std::fs::write(broken_file_location, broken_file).unwrap();
 
     // Compile should fail
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["compile"])
         .assert()
@@ -93,15 +83,12 @@ fn test_model_is_self_referencing() {
 
 #[test]
 fn test_yaml_no_model() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init"])
         .assert()
@@ -114,8 +101,7 @@ fn test_yaml_no_model() {
     std::fs::write(broken_file_location, broken_file).unwrap();
 
     // Compile should fail
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["compile"])
         .assert()

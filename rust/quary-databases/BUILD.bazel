@@ -1,5 +1,5 @@
 load("@crates//:defs.bzl", "aliases", "all_crate_deps")
-load("@rules_rust//rust:defs.bzl", "rust_library")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
 exports_files(["Cargo.toml"])
 
@@ -14,4 +14,15 @@ rust_library(
         "//proto/gen/rust:quary-proto",
         "//rust/core:quary-core",
     ],
+)
+
+rust_test(
+    name = "quary-databases-test",
+    size = "large",
+    aliases = aliases(normal_dev = True),
+    crate = ":quary-databases",
+    env_inherit = ["DOCKER_HOST", "DOCKER_CONFIG", "HOME"],
+    # The ClickHouse and Postgres tests use the host Docker daemon.
+    tags = ["docker", "no-remote-exec", "no-sandbox"],
+    deps = all_crate_deps(normal_dev = True),
 )
