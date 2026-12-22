@@ -201,6 +201,9 @@
   },
   "devDependencies": {
     "@quary/eslint-config-shared": "workspace:*",
+    "@secretlint/secretlint-formatter-sarif": "10.2.2",
+    "@secretlint/secretlint-rule-no-dotenv": "10.2.2",
+    "@secretlint/secretlint-rule-preset-recommend": "10.2.2",
     "@types/assert": "^1.5.11",
     "@types/jest": "^29.5.14",
     "@types/lodash": "^4.17.21",
