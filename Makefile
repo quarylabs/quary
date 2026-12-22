@@ -4,25 +4,15 @@ bump_version_patch: ## Bumps the extension version as a patch
 
 .PHONY: proto
 proto: proto_fmt ## Generate the proto code
-	rm -rf proto/gen
-	buf lint
-	buf build --exclude-source-info -o -#format=json | jq '.file[] | .package'
-	buf generate
-	ln proto/.hacking/Cargo.toml proto/gen/rust/Cargo.toml
-	mv proto/gen/rust/src/quary.service.v1.rs proto/gen/rust/src/lib.rs
-	cargo fmt
-	rm -rf js/packages/proto/src/generated/
-	mkdir -p js/packages/proto/src/generated/
-	cp -a ./proto/gen/ts/. js/packages/proto/src/generated/
-	pnpm run fmt
+	bazelisk run //:proto_generate
 
 .PHONY: proto_breaking
 proto_breaking: ## Check for breaking changes in the proto code
-	buf breaking --against '.git#branch=main'
+	bazelisk run //:buf -- breaking --against '.git#branch=main'
 
 .PHONY: proto_fmt
 proto_fmt: ## Format the proto code
-	buf format -w
+	bazelisk run //:buf -- format -w
 
 .PHONY: sql_fix_template
 sql_fix_template: ## Fix the sql code
