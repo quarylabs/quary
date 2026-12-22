@@ -53,6 +53,7 @@ rust_test(
     env_inherit = ["DOCKER_HOST", "DOCKER_CONFIG", "HOME"],
     # The Postgres integration tests use the host Docker daemon.
     tags = ["docker", "no-remote-exec", "no-sandbox"],
+    visibility = ["//:__pkg__"],
     deps = all_crate_deps(normal = True, normal_dev = True) + [
         "//rust/core:quary-core",
         "//rust/quary-databases:quary-databases",
@@ -69,6 +70,7 @@ rust_test(
     crate_root = "tests/compile_test.rs",
     data = [":quary"],
     env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    visibility = ["//:__pkg__"],
     deps = all_crate_deps(normal_dev = True),
 )
 
@@ -82,6 +84,7 @@ rust_test(
     crate_root = "tests/init_test.rs",
     data = [":quary"],
     env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    visibility = ["//:__pkg__"],
     deps = all_crate_deps(normal_dev = True),
 )
 
