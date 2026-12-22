@@ -1,6 +1,8 @@
 load("@aspect_rules_js//js:defs.bzl", "js_library")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 
+load("@npm//js/packages/proto:typescript/package_json.bzl", tsc_bin = "bin")
+
 exports_files(["package.json"])
 
 npm_link_all_packages(name = "node_modules")
@@ -20,5 +22,16 @@ js_library(
         "dist/**",
         "node_modules/**",
     ], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+tsc_bin.tsc(
+    name = "build",
+    srcs = [
+        ":node_modules",
+        ":prettier_srcs",
+    ],
+    chdir = package_name(),
+    out_dirs = ["dist"],
     visibility = ["//visibility:public"],
 )
