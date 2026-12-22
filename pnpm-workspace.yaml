@@ -5,3 +5,9 @@ packages:
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild
+
+# The toolkit imports this package directly without declaring it.
+packageExtensions:
+  '@vscode/webview-ui-toolkit@1.4.0':
+    dependencies:
+      '@microsoft/fast-web-utilities': 5.4.1
