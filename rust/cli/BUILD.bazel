@@ -1,3 +1,4 @@
+load("@rules_pkg//pkg:zip.bzl", "pkg_zip")
 load("@crates//:defs.bzl", "aliases", "all_crate_deps")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
 load("@rules_rust//rust:defs.bzl", "rust_binary")
@@ -33,4 +34,11 @@ filegroup(
     name = "test_fixtures",
     srcs = glob(["tests/**"]),
     visibility = ["//visibility:public"],
+)
+
+pkg_zip(
+    name = "release_archive",
+    srcs = [":quary"],
+    mode = "0755",
+    out = "quary.zip",
 )
