@@ -1,3 +1,4 @@
+load("@rules_pkg//pkg:zip.bzl", "pkg_zip")
 load("@crates//:defs.bzl", "aliases", "all_crate_deps")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
@@ -84,4 +85,11 @@ rust_test(
     data = [":quary"],
     env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
     deps = all_crate_deps(normal_dev = True),
+)
+
+pkg_zip(
+    name = "release_archive",
+    srcs = [":quary"],
+    mode = "0755",
+    out = "quary.zip",
 )
