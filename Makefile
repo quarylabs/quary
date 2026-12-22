@@ -25,24 +25,26 @@ sql_lint_template: ## Lint the sql code
 
 .PHONY: rust_build
 rust_build: ## Builds the rust code
-	cargo build --locked
+	bazelisk build //rust/...
 	
 .PHONY: rust_build_wasm
 rust_build_wasm: ## Builds the rust wasm code
-	RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo build --locked --target=wasm32-unknown-unknown --release --package="quary-wasm-bindgen"
-	wasm-bindgen --out-dir=js/packages/quary-extension/src/rust_wasm --target=web --omit-default-module-path "target/wasm32-unknown-unknown/release/quary_wasm_bindgen.wasm"
+	bazelisk build //rust/wasm-binding:wasm
+	mkdir -p js/packages/quary-extension/src/rust_wasm
+	cp -R bazel-bin/rust/wasm-binding/wasm/. js/packages/quary-extension/src/rust_wasm/
 
 .PHONY: rust_fmt
 rust_fmt: ## Formats the rust code
-	cargo fmt
+	bazelisk run @rules_rust//tools/rustfmt:target_aware_rustfmt
 
 .PHONY: rust_lint
 rust_lint: ## Lints the rust code
-	cargo fmt --check && cargo clippy
+	bazelisk test //:rustfmt_check
+	bazelisk build //:clippy_check
 
 .PHONY: rust_test
 rust_test: ## Runs the rust tests
-	cargo test
+	bazelisk test //rust/...
 
 .PHONY: rust_ci
 rust_ci: rust_test rust_fmt rust_lint rust_build check_versions_match ## Runs the rust ci commands
@@ -56,9 +58,7 @@ markdown_lint_fix: ## Fixes markdown lint errors
 	docker run -v $(shell pwd):/workdir ghcr.io/igorshubovych/markdownlint-cli:latest "docs/**/*.md" --fix
 
 .PHONY: ci
-ci: ratchet_check proto rust_ci proto_breaking sql_lint_template ## Runs everything
-	pnpm install
-	pnpm run ci
+ci: bazel_build bazel_test proto_breaking ## Run the Bazel build, tests, and protobuf compatibility check
 
 .PHONY: act
 act: ## Runs act which runs the ci locally
@@ -74,23 +74,23 @@ ratchet_update: ## Updates all the Github workflow versions
 
 .PHONY: ratchet_check
 ratchet_check: ## Checks all the Github workflow versions
-	ratchet check .github/workflows/*
+	bazelisk test //:ratchet_check
 
 .PHONY: bash_lint
 bash_lint: ## Lints all the bash scripts
-	./.hacking/scripts/bash_lint.sh
+	bazelisk test //:shellcheck
 
 .PHONY: check_versions_match
 check_versions_match: ## Checks the version of the extension matches the CLI
-	./.hacking/scripts/check_versions_match.sh $(GITHUB_RELEASE_VERSION)
+	bazelisk test //:check_versions_match --test_arg="$(GITHUB_RELEASE_VERSION)"
 
 .PHONY: prettier_fmt
-prettier_fmt: ## Formats all the yaml files
-	pnpm prettier --write **/*.{yaml,yml}
+prettier_fmt: ## Formats YAML files
+	bazelisk run //:prettier_fix -- '**/*.{yaml,yml}'
 
 .PHONY: prettier_lint
 prettier_lint: ## Lints all the yaml files
-	pnpm prettier --check **/*.{yaml,yml}
+	bazelisk test //:prettier_check
 
 .PHONY: help
 help: ## Display this help screen

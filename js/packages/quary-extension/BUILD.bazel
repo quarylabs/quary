@@ -29,6 +29,7 @@ alias(
 js_library(
     name = "prettier_srcs",
     srcs = glob([
+        "**/*.cjs",
         "**/*.js",
         "**/*.json",
         "**/*.md",

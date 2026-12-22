@@ -60,22 +60,19 @@ prettier_bin.prettier_test(
 )
 
 prettier_bin.prettier_binary(
-    name = "prettier_fix",
-    args = [
-        "--write",
-        "--config",
-        "prettier.config.mjs",
-        ".",
-    ],
-    chdir = package_name(),
+    name = "prettier_write",
     data = [
         ":node_modules/prettier",
         ":node_modules/prettier-plugin-tailwindcss",
-        ":prettier_srcs",
-        ".prettierignore",
         "prettier.config.mjs",
     ],
-    env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
+)
+
+sh_binary(
+    name = "prettier_fix",
+    srcs = [".hacking/scripts/prettier_fix.sh"],
+    args = ["$(rootpath :prettier_write)"],
+    data = [":prettier_write"],
 )
 
 commitlint_bin.commitlint_binary(
@@ -90,7 +87,6 @@ shellcheck_test(
     name = "shellcheck",
     size = "small",
     data = glob([".hacking/scripts/*.sh"]),
-    severity = "warning",
 )
 
 sh_test(
@@ -165,7 +161,11 @@ RUST_TARGETS = [
 
 rustfmt_test(
     name = "rustfmt_check",
-    targets = RUST_TARGETS,
+    targets = RUST_TARGETS + [
+        "//rust/cli:cli-test",
+        "//rust/cli:compile-test",
+        "//rust/cli:init-test",
+    ],
 )
 
 rust_clippy(

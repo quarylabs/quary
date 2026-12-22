@@ -53,6 +53,7 @@ js_library(
     srcs = glob([
         "**/*.css",
         "**/*.html",
+        "**/*.cjs",
         "**/*.js",
         "**/*.json",
         "**/*.ts",
