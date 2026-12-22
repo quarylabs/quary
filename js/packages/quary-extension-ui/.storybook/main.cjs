@@ -1,6 +1,7 @@
 module.exports = {
   core: {
     disableTelemetry: true,
+    disableProjectJson: process.env.STORYBOOK_DISABLE_PROJECT_JSON === '1',
   },
 
   addons: ['@storybook/addon-a11y', '@storybook/addon-essentials'],
