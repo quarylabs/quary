@@ -20,6 +20,15 @@ _RATCHET_PLATFORMS = {
     },
 }
 
+_SQRUFF_VERSION = "0.41.0"
+_SQRUFF_PLATFORMS = {
+    "darwin_amd64": ("darwin-x86_64.tar.gz", "8e0c88167b47a58fcc89c953df5e92ac7da9c1e33e8263c9433aca71ee84c715"),
+    "darwin_arm64": ("darwin-aarch64.tar.gz", "f131fc986360a098807cb385c269e102e25f3143ad0855f3c0e4a68c79e11535"),
+    "linux_amd64": ("linux-x86_64-musl.tar.gz", "bec91903368ec57668c70c87cf9e382b227b3978001339ae8597d0a93328672e"),
+    "linux_arm64": ("linux-aarch64-musl.tar.gz", "e548e491be0966ee6511c14393803498df58f3d03b9c8426df25130e52a51947"),
+    "windows_amd64": ("windows-x86_64.zip", "cf7ffc77a9ce8fb0eeac62b0b43b2adf7733fa42dc49667ebdd25525decaac18"),
+}
+
 def _platform(repository_ctx):
     os_name = repository_ctx.os.name.lower()
     arch = repository_ctx.os.arch
@@ -28,6 +37,8 @@ def _platform(repository_ctx):
         os_key = "darwin"
     elif "linux" in os_name:
         os_key = "linux"
+    elif "windows" in os_name:
+        os_key = "windows"
     else:
         fail("Unsupported OS: {}".format(os_name))
 
@@ -54,7 +65,24 @@ def _ratchet_repo_impl(repository_ctx):
 
 _ratchet_repo = repository_rule(implementation = _ratchet_repo_impl)
 
+def _sqruff_repo_impl(repository_ctx):
+    platform = _platform(repository_ctx)
+    config = _SQRUFF_PLATFORMS.get(platform)
+    if not config:
+        fail("Unsupported platform for sqruff: {}".format(platform))
+
+    archive_suffix, sha256 = config
+    repository_ctx.download_and_extract(
+        url = "https://github.com/quarylabs/sqruff/releases/download/v{}/sqruff-{}".format(_SQRUFF_VERSION, archive_suffix),
+        sha256 = sha256,
+    )
+    executable = "sqruff.exe" if platform.startswith("windows_") else "sqruff"
+    repository_ctx.file("BUILD.bazel", 'filegroup(name = "cli", srcs = ["{}"], visibility = ["//visibility:public"])'.format(executable))
+
+_sqruff_repo = repository_rule(implementation = _sqruff_repo_impl)
+
 def _tools_impl(_module_ctx):
     _ratchet_repo(name = "ratchet")
+    _sqruff_repo(name = "sqruff")
 
 tools = module_extension(implementation = _tools_impl)
