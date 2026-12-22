@@ -1,6 +1,6 @@
 load("@crates//:defs.bzl", "aliases", "all_crate_deps")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
-load("@rules_rust//rust:defs.bzl", "rust_binary")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
 
 exports_files(["Cargo.toml"])
 
@@ -33,4 +33,55 @@ filegroup(
     name = "test_fixtures",
     srcs = glob(["tests/**"]),
     visibility = ["//visibility:public"],
+)
+
+rust_test(
+    name = "quary-unit-test",
+    crate = ":quary",
+)
+
+rust_test(
+    name = "cli-test",
+    size = "large",
+    srcs = [
+        "tests/cli_test.rs",
+        "tests/common/mod.rs",
+    ],
+    aliases = aliases(normal = True, normal_dev = True),
+    crate_root = "tests/cli_test.rs",
+    data = [":quary"],
+    env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    env_inherit = ["DOCKER_HOST", "DOCKER_CONFIG", "HOME"],
+    # The Postgres integration tests use the host Docker daemon.
+    tags = ["docker", "no-remote-exec", "no-sandbox"],
+    deps = all_crate_deps(normal = True, normal_dev = True) + [
+        "//rust/core:quary-core",
+        "//rust/quary-databases:quary-databases",
+    ],
+)
+
+rust_test(
+    name = "compile-test",
+    srcs = [
+        "tests/common/mod.rs",
+        "tests/compile_test.rs",
+    ],
+    aliases = aliases(normal_dev = True),
+    crate_root = "tests/compile_test.rs",
+    data = [":quary"],
+    env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_test(
+    name = "init-test",
+    srcs = [
+        "tests/common/mod.rs",
+        "tests/init_test.rs",
+    ],
+    aliases = aliases(normal_dev = True),
+    crate_root = "tests/init_test.rs",
+    data = [":quary"],
+    env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    deps = all_crate_deps(normal_dev = True),
 )
