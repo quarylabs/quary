@@ -81,23 +81,35 @@ vite_bin.vite(
 )
 
 
+STORYBOOK_SRCS = [
+    ":node_modules",
+    ":prettier_srcs",
+    ".storybook/main.cjs",
+    "//js/packages/proto:node_modules",
+    "//js/packages/proto:pkg",
+    "//js/packages/quary-extension-bus:pkg",
+]
+
+# Storybook resolves presets from its own package, outside the UI package.
+STORYBOOK_ENV = {
+    "NODE_PATH": "node_modules",
+    "STORYBOOK_DISABLE_PROJECT_JSON": "1",
+    "STORYBOOK_DISABLE_TELEMETRY": "1",
+}
+
 storybook_bin.storybook(
     name = "storybook",
-    srcs = [
-        ":node_modules",
-        ":prettier_srcs",
-        ".storybook/main.cjs",
-        "//js/packages/proto:node_modules",
-        "//js/packages/proto:pkg",
-        "//js/packages/quary-extension-bus:pkg",
-    ],
+    srcs = STORYBOOK_SRCS,
     args = ["build", "--output-dir", "storybook-static", "--disable-telemetry"],
     chdir = package_name(),
-    # Storybook resolves presets from its own package, outside the UI package.
-    env = {
-        "NODE_PATH": "node_modules",
-        "STORYBOOK_DISABLE_PROJECT_JSON": "1",
-        "STORYBOOK_DISABLE_TELEMETRY": "1",
-    },
+    env = STORYBOOK_ENV,
     out_dirs = ["storybook-static"],
+)
+
+storybook_bin.storybook_binary(
+    name = "storybook_dev",
+    args = ["dev", "--port", "6006", "--no-open"],
+    chdir = package_name(),
+    data = STORYBOOK_SRCS,
+    env = STORYBOOK_ENV,
 )
