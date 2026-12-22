@@ -2,151 +2,78 @@ name: Release Workflow
 on:
   release:
     types: [published]
-env:
-  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
-  CARGO_INCREMENTAL: 0
 jobs:
   check-versions-match:
     name: Check versions match
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - name: Install jq
-        run: sudo apt-get install jq
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
       - name: Check release version matches code
-        run: |
-          RELEASE_VERSION=${{ github.event.release.tag_name }}
-          STRIPPED_VERSION=${RELEASE_VERSION#v}
-          make check_versions_match GITHUB_RELEASE_VERSION=$STRIPPED_VERSION
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: bazelisk test --config=ci //:check_versions_match --test_arg="${RELEASE_TAG#v}"
   upload_cli_release_linux:
     strategy:
       fail-fast: false
       matrix:
-        platform:
-          - target: x86_64-unknown-linux-gnu
-            bin: quary
-            name: quary-linux-x86_64-gnu.zip
-            runs-on: ubuntu-latest
-    #          - target: x86_64-pc-windows-gnu
-    #            bin: quary.exe
-    #            name: quary-windows-x86_64-gnu.zip
-    #            runs-on: ubuntu-latest
-    runs-on: ${{ matrix.platform.runs-on }}
+        include:
+          - archive: quary-linux-x86_64-gnu.zip
+            runner: ubuntu-22.04
+          - archive: quary-linux-aarch64-gnu.zip
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
     continue-on-error: true
     needs:
       - check-versions-match
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - name: Set up Rust
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
         with:
-          toolchain: '1.98.1'
-          profile: minimal
-        if: ${{ !matrix.platform.cross }}
-      - name: Install cross
-        run: cargo install cross
-      - run: rustup target add aarch64-unknown-linux-gnu
-        shell: bash
-      - name: Build binary (*nix)
-        shell: bash
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - name: Install native build dependencies
+        run: sudo apt-get update --yes && sudo apt-get install --yes libkrb5-dev libssl-dev lld pkg-config
+      - name: Build and stage the release archive
+        env:
+          ARCHIVE: ${{ matrix.archive }}
         run: |
-          cross build --locked --release --bin quary --target ${{ matrix.platform.target }}
-      - name: Install zip and dev utilities
-        run: sudo apt-get install zip libssl-dev pkg-config
-      - name: Extract version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
-      - name: Package as archive
-        shell: bash
-        run: |
-          cd target/${{ matrix.platform.target }}/release
-          zip -j ${{ matrix.platform.name }} ${{ matrix.platform.bin }}
-          mv ${{ matrix.platform.name }} ../../../
+          bazelisk build --config=ci //rust/cli:release_archive
+          cp bazel-bin/rust/cli/quary.zip "$ARCHIVE"
       - name: Upload Release Asset
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # ratchet:softprops/action-gh-release@v3.0.3
         with:
-          files: 'quary-*'
-  upload_cli_release_linux_aarch:
-    strategy:
-      fail-fast: false
-      matrix:
-        platform:
-          - target: aarch64-unknown-linux-gnu
-            bin: quary
-            name: quary-linux-aarch64-gnu.zip
-            runs-on: ubuntu-latest
-    runs-on: ${{ matrix.platform.runs-on }}
-    continue-on-error: true
-    needs:
-      - check-versions-match
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - name: Set up Rust
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
-        with:
-          toolchain: '1.98.1'
-          profile: minimal
-        if: ${{ !matrix.platform.cross }}
-      - name: Build binary (*nix)
-        shell: bash
-        run: |
-          cargo build --locked --release --bin quary --target ${{ matrix.platform.target }}
-      - name: Install zip and dev utilities
-        run: sudo apt-get install zip libssl-dev pkg-config
-      - name: Extract version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
-      - name: list files in target
-        run: ls -la target/${{ matrix.platform.target }}/release
-      - name: Package as archive
-        shell: bash
-        run: |
-          cd target/${{ matrix.platform.target }}/release
-          zip -j ${{ matrix.platform.name }} ${{ matrix.platform.bin }}
-          mv ${{ matrix.platform.name }} ../../../
-      - name: Upload Release Asset
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # ratchet:softprops/action-gh-release@v3.0.3
-        with:
-          files: 'quary-*'
+          files: ${{ matrix.archive }}
   upload_cli_release_mac:
     name: Release CLI
     strategy:
       fail-fast: false
       matrix:
         platform:
-          - target: x86_64-apple-darwin
-            bin: quary
-            name: quary-macos-x86_64-gnu.zip
-          - target: aarch64-apple-darwin
-            bin: quary
-            name: quary-macos-aarch64-gnu.zip
-    runs-on: macos-latest
+          - name: quary-macos-x86_64-gnu.zip
+            runner: macos-15-intel
+          - name: quary-macos-aarch64-gnu.zip
+            runner: macos-15
+    runs-on: ${{ matrix.platform.runner }}
     continue-on-error: true
     needs:
       - check-versions-match
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - name: Set up Rust
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
         with:
-          toolchain: '1.98.1'
-          profile: minimal
-        if: ${{ !matrix.platform.cross }}
-      - run: rustup target add x86_64-apple-darwin
-      - name: Install cross
-        run: cargo install cross
-      - name: Install aarch rust target
-        run: rustup target add aarch64-apple-darwin
-      - name: Build binary (*nix)
-        shell: bash
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - name: Build CLI and stage it for signing
         run: |
-          cross build --locked --release --bin quary --target ${{ matrix.platform.target }}
-      - name: Extract version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
+          bazelisk build --config=ci //rust/cli:quary
+          install -m 755 bazel-bin/rust/cli/quary "$RUNNER_TEMP/quary"
       - name: Codesign app bundle
         # Extract the secrets we defined earlier as environment variables
         env:
@@ -154,14 +81,11 @@ jobs:
           MACOS_CERTIFICATE_PWD: ${{ secrets.PROD_MACOS_CERTIFICATE_PWD }}
           MACOS_CERTIFICATE_NAME: ${{ secrets.PROD_MACOS_CERTIFICATE_NAME }}
           MACOS_CI_KEYCHAIN_PWD: ${{ secrets.PROD_MACOS_CI_KEYCHAIN_PWD }}
-        run: "# Turn our base64-encoded certificate back to a regular .p12 file\necho $MACOS_CERTIFICATE | base64 --decode > certificate.p12\n\n# We need to create a new keychain, otherwise using the certificate will prompt\n# with a UI dialog asking for the certificate password, which we can't\n# use in a headless CI environment\n\nsecurity create-keychain -p \"$MACOS_CI_KEYCHAIN_PWD\" build.keychain \nsecurity default-keychain -s build.keychain\nsecurity unlock-keychain -p \"$MACOS_CI_KEYCHAIN_PWD\" build.keychain\nsecurity import certificate.p12 -k build.keychain -P \"$MACOS_CERTIFICATE_PWD\" -T /usr/bin/codesign\nsecurity set-key-partition-list -S apple-tool:,apple:,codesign: -s -k \"$MACOS_CI_KEYCHAIN_PWD\" build.keychain\n\n# We finally codesign our app bundle, specifying the Hardened runtime option\n/usr/bin/codesign --force -s \"$MACOS_CERTIFICATE_NAME\" --options runtime target/${{ matrix.platform.target }}/release/${{ matrix.platform.bin }} -v\n"
-      - name: Package as archive
-        run: |
-
-          cd target/${{ matrix.platform.target }}/release
-          zip -j ${{ matrix.platform.name }} ${{ matrix.platform.bin }}
-          mv ${{ matrix.platform.name }} ../../../
-
+        run: "# Turn our base64-encoded certificate back to a regular .p12 file\necho $MACOS_CERTIFICATE | base64 --decode > certificate.p12\n\n# We need to create a new keychain, otherwise using the certificate will prompt\n# with a UI dialog asking for the certificate password, which we can't\n# use in a headless CI environment\n\nsecurity create-keychain -p \"$MACOS_CI_KEYCHAIN_PWD\" build.keychain \nsecurity default-keychain -s build.keychain\nsecurity unlock-keychain -p \"$MACOS_CI_KEYCHAIN_PWD\" build.keychain\nsecurity import certificate.p12 -k build.keychain -P \"$MACOS_CERTIFICATE_PWD\" -T /usr/bin/codesign\nsecurity set-key-partition-list -S apple-tool:,apple:,codesign: -s -k \"$MACOS_CI_KEYCHAIN_PWD\" build.keychain\n\n# We finally codesign our app bundle, specifying the Hardened runtime option\n/usr/bin/codesign --force -s \"$MACOS_CERTIFICATE_NAME\" --options runtime \"$RUNNER_TEMP/quary\" -v\n"
+      - name: Package the signed CLI
+        env:
+          ARCHIVE: ${{ matrix.platform.name }}
+        run: zip -j "$ARCHIVE" "$RUNNER_TEMP/quary"
       - name: Notarize app bundle
         timeout-minutes: 30
         # Extract the secrets we defined earlier as environment variables
@@ -193,7 +117,7 @@ jobs:
       - name: Upload Release Asset
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # ratchet:softprops/action-gh-release@v3.0.3
         with:
-          files: 'quary-*'
+          files: ${{ matrix.platform.name }}
   upload_cli_release_windows:
     runs-on: windows-latest
     continue-on-error: true
@@ -201,29 +125,24 @@ jobs:
       - check-versions-match
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - name: Install Rust toolchain
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
         with:
-          toolchain: '1.98.1'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - run: cargo build --release
-      - name: Extract version from tag
-        id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $env:GITHUB_ENV
-      - name: Package as archive
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - name: Build and stage the release archive
         run: |
-          cd target/release
-          Compress-Archive -Path quary.exe -DestinationPath "quary-windows-x86_64-gnu.zip"
-          Move-Item -Path "quary-windows-x86_64-gnu.zip" -Destination "../../"
+          bazelisk build --config=ci //rust/cli:release_archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item bazel-bin/rust/cli/quary.zip quary-windows-x86_64-gnu.zip
       - name: Upload Release Asset
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # ratchet:softprops/action-gh-release@v3.0.3
         with:
-          files: 'quary-*'
+          files: quary-windows-x86_64-gnu.zip
   calculate-hash:
     runs-on: ubuntu-latest
     needs:
       - upload_cli_release_linux
-      - upload_cli_release_linux_aarch
       - upload_cli_release_mac
       - upload_cli_release_windows
     steps:
@@ -283,7 +202,6 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - upload_cli_release_linux
-      - upload_cli_release_linux_aarch
       - upload_cli_release_mac
       - upload_cli_release_windows
     permissions: write-all
