@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import {
   Controls,
   MarkerType,
+  type Node,
   ReactFlow,
   Background,
   BackgroundVariant,
@@ -116,7 +117,7 @@ export const Dag: React.FC<Props> = ({
         defaultEdges={flowEdges}
         fitView
         nodeTypes={nodeTypes}
-        onNodeDoubleClick={(_, node) => {
+        onNodeDoubleClick={(_: React.MouseEvent, node: Node) => {
           const nodeData = node.data as DagNodeDataType
           onNodeDoubleClick?.(nodeData)
         }}

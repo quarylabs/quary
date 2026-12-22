@@ -168,7 +168,7 @@ export const AddTestDialog: React.FC<{
                   <CommandItem
                     key={test.type}
                     value={test.type}
-                    onSelect={(value) => {
+                    onSelect={(value: string) => {
                       setTestDetails({})
                       const selected = POSSIBLE_TESTS.find(
                         ({ type }) => value === type,
