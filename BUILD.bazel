@@ -1,3 +1,4 @@
+load("@npm//:@bazel/ibazel/package_json.bzl", ibazel_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
@@ -118,4 +119,10 @@ rustfmt_test(
 rust_clippy(
     name = "clippy_check",
     deps = RUST_TARGETS,
+)
+
+ibazel_bin.ibazel_binary(
+    name = "ibazel",
+    args = ["-bazel_path", "bazelisk"],
+    env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
 )

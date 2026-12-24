@@ -1,7 +1,7 @@
 {
   "name": "@quary/root",
   "scripts": {
-    "dev:extension": "pnpm --parallel --filter \"quary-extension*\" dev",
+    "dev:extension": "bazelisk run //:ibazel -- run //js/packages/quary-extension:browser -- \"$PWD/rust/core/src/init\"",
     "ci": "pnpm lint && pnpm build && pnpm test && pnpm build-storybook && pnpm run -r vscode:package",
     "build": "pnpm -r run build",
     "build-storybook": "pnpm -r run build-storybook",
@@ -21,5 +21,8 @@
     "@commitlint/config-conventional": "^19.8.1",
     "prettier": "^3.7.4",
     "prettier-plugin-tailwindcss": "^0.6.14"
+  },
+  "devDependencies": {
+    "@bazel/ibazel": "0.28.0"
   }
 }
