@@ -10,19 +10,20 @@
     "lint": "bazelisk test //:prettier_check //js/packages/quary-extension:eslint_check //js/packages/quary-extension-ui:eslint_check",
     "fmt": "bazelisk run //:prettier_fix",
     "storybook": "bazelisk run //js/packages/quary-extension-ui:storybook_dev",
-    "audit": "pnpm audit --recursive --all"
+    "audit": "bazelisk run @pnpm//:pnpm -- --dir \"$PWD\" audit --recursive --all"
   },
   "engines": {
     "node": ">=24.0.0 <25.0.0",
     "pnpm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "@bazel/ibazel": "0.28.0",
+    "markdownlint-cli": "0.47.0"
   },
   "dependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
     "prettier": "^3.7.4",
     "prettier-plugin-tailwindcss": "^0.6.14"
-  },
-  "devDependencies": {
-    "@bazel/ibazel": "0.28.0"
   }
 }
