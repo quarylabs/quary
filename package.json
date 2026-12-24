@@ -1,7 +1,7 @@
 {
   "name": "@quary/root",
   "scripts": {
-    "dev:extension": "pnpm --parallel --filter \"quary-extension*\" dev",
+    "dev:extension": "bazelisk run //:ibazel -- run //js/packages/quary-extension:browser -- \"$PWD/rust/core/src/init\"",
     "ci": "bazelisk build //... && bazelisk test //...",
     "build": "bazelisk build //js/packages/proto:build //js/packages/quary-extension-bus:typecheck //js/packages/quary-extension:build",
     "build-storybook": "bazelisk build //js/packages/quary-extension-ui:storybook",
@@ -21,5 +21,8 @@
     "@commitlint/config-conventional": "^19.8.1",
     "prettier": "^3.7.4",
     "prettier-plugin-tailwindcss": "^0.6.14"
+  },
+  "devDependencies": {
+    "@bazel/ibazel": "0.28.0"
   }
 }
