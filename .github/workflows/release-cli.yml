@@ -195,7 +195,8 @@ jobs:
         with:
           files: 'quary-*'
   upload_cli_release_windows:
-    runs-on: windows-latest
+    # DuckDB 1.3.2 bundles fmt that needs stdext::checked_array_iterator, removed in VS 2026.
+    runs-on: windows-2022
     continue-on-error: true
     needs:
       - check-versions-match
