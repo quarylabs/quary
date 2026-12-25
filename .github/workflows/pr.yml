@@ -63,7 +63,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update --yes && sudo apt-get install --yes libkrb5-dev libssl-dev lld pkg-config
       - name: Build release archive
-        run: bazelisk build --config=ci //rust/cli:release_archive
+        run: bazelisk build --config=ci --experimental_ui_max_stdouterr_bytes=33554432 //rust/cli:release_archive
       - name: Run Bazel-built CLI
         run: bazelisk run --config=ci //rust/cli:quary -- --version
   bazel-lockfile:
