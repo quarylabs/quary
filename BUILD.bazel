@@ -1,3 +1,4 @@
+load("@npm//:@commitlint/cli/package_json.bzl", commitlint_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
@@ -74,6 +75,14 @@ prettier_bin.prettier_binary(
         "prettier.config.mjs",
     ],
     env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
+)
+
+commitlint_bin.commitlint_binary(
+    name = "commitlint",
+    data = [
+        ":node_modules/@commitlint/config-conventional",
+        "commitlint.config.js",
+    ],
 )
 
 shellcheck_test(
