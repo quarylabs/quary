@@ -50,7 +50,8 @@ jobs:
           - ubuntu-22.04-arm
           - macos-15
           - macos-15-intel
-          - windows-latest
+          # DuckDB’s bundled fmt still uses checked_array_iterator from VS 2022.
+          - windows-2022
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
@@ -63,7 +64,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update --yes && sudo apt-get install --yes libkrb5-dev libssl-dev lld pkg-config
       - name: Build release archive
-        run: bazelisk build --config=ci --experimental_ui_max_stdouterr_bytes=33554432 //rust/cli:release_archive
+        run: bazelisk build --config=ci //rust/cli:release_archive
       - name: Run Bazel-built CLI
         run: bazelisk run --config=ci //rust/cli:quary -- --version
   bazel-lockfile:
