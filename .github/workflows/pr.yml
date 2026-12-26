@@ -3,149 +3,27 @@ on:
   merge_group:
   pull_request:
 concurrency:
-  group: ${{ github.head_ref }}
+  group: ${{ github.head_ref || github.ref }}
   cancel-in-progress: true
-env:
-  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
-  CARGO_INCREMENTAL: 0
 jobs:
-  github-actions-ratchet-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # ratchet:actions/setup-go@v4
-      - name: Install ratchet
-        run: go install github.com/sethvargo/ratchet@v0.11.4
-      - name: Ratchet Check
-        run: make ratchet_check
   commitlint-check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
           fetch-depth: '0'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v4
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
         with:
-          node-version-file: '.nvmrc'
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # ratchet:pnpm/action-setup@v6.1.0
-        id: pnpm-install
-        with:
-          version: 10
-          run_install: false
-      - name: Install dependencies
-        run: pnpm install --filter "@quary/root" --frozen-lockfile
+          bazelisk-cache: true
+          repository-cache: true
       - name: Validate all commits from PR
-        run: pnpx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
-  node-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-        with:
-          submodules: 'true'
-      - uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
-        with:
-          toolchain: '1.98.1'
-          target: wasm32-unknown-unknown
-          override: true
-          profile: minimal
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - run: cargo install wasm-bindgen-cli --version 0.2.114 --locked
-      - name: Build rust wasm
-        run: make rust_build_wasm
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # ratchet:pnpm/action-setup@v6.1.0
-        with:
-          version: 10
-      - name: Install dependencies
-        run: pnpm install -r --frozen-lockfile
-      - name: Run CI tests
-        run: pnpm run ci
-  bash-scripts-check:
-    runs-on: ubuntu-latest
-    env:
-      PLAYWRIGHT_SKIP_DOWNLOAD_BROWSER: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-        # Comes from https://github.com/ludeeus/action-shellcheck/blob/master/action.yaml
-      - name: Download shellcheck
-        run: sudo apt-get install -y shellcheck
-      - name: Check shells
-        run: make bash_lint
-  rust-test:
-    name: Rust Test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
-        with:
-          toolchain: '1.98.1'
-          profile: minimal
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - uses: actions-rs/cargo@844f36862e911db73fe0815f00a4a2602c279505 # ratchet:actions-rs/cargo@v1
-        with:
-          command: test
-  rust-build:
-    name: Rust Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - name: Install Rust toolchain
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
-        with:
-          toolchain: '1.98.1'
-          components: rustfmt, clippy
-      - name: Install wasm target
-        run: rustup target add wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - run: cargo install wasm-bindgen-cli --version 0.2.114 --locked
-      - name: Check CI scripts
-        run: make rust_build
-  rust-build-windows:
-    name: Rust Build Windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - name: Install Rust toolchain
-        uses: actions-rs/toolchain@16499b5e05bf2e26879000db0c1d13f7e13fa3af # ratchet:actions-rs/toolchain@v1
-        with:
-          toolchain: '1.98.1'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # ratchet:Swatinem/rust-cache@v2
-      - name: Check CI scripts
-        run: cargo build
-  sqruff-template:
-    name: Lint template with sqruff
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - uses: quarylabs/install-sqruff-cli-action@7805329baf7cf340e849e254cddc782f08f2d36c # ratchet:quarylabs/install-sqruff-cli-action@main
-      - name: Lint template
-        run: make sql_lint_template
-  check-versions-match:
-    name: Check versions match
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - name: Install jq
-        run: sudo apt-get install jq
-      - run: make check_versions_match
-  prettier-yaml-lint:
-    name: Prettier YAML Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # ratchet:pnpm/action-setup@v6.1.0
-        name: Install pnpm
-        with:
-          version: 10
-          run_install: false
-      - run: pnpm install --filter "@quary/root" --frozen-lockfile
-      - run: make prettier_lint
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export GIT_DIR="$(git rev-parse --absolute-git-dir)"
+          bazelisk run --config=ci //:commitlint -- --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
   bazel:
     name: Bazel Build and Test
     runs-on: ubuntu-latest
@@ -162,6 +40,33 @@ jobs:
         run: bazelisk build --config=ci //...
       - name: Run all tests
         run: bazelisk test --config=ci //...
+  bazel-cli-archives:
+    name: Bazel CLI archive (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-22.04
+          - ubuntu-22.04-arm
+          - macos-15
+          - macos-15-intel
+          # DuckDB’s bundled fmt still uses checked_array_iterator from VS 2022.
+          - windows-2022
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update --yes && sudo apt-get install --yes libkrb5-dev libssl-dev lld pkg-config
+      - name: Build release archive
+        run: bazelisk build --config=ci //rust/cli:release_archive
+      - name: Run Bazel-built CLI
+        run: bazelisk run --config=ci //rust/cli:quary -- --version
   bazel-lockfile:
     name: Bazel Lockfile Check
     runs-on: ubuntu-latest

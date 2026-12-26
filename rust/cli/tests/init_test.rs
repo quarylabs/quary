@@ -1,10 +1,10 @@
-use assert_cmd::Command;
+mod common;
+
+use common::quary;
 use tempfile::tempdir;
 
 #[test]
 fn test_init() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
@@ -24,8 +24,7 @@ fn test_init() {
 
     // Execute each command in the sequence
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -35,8 +34,6 @@ fn test_init() {
 
 #[test]
 fn test_init_duckdb() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
@@ -63,8 +60,7 @@ fn test_init_duckdb() {
 
     // Execute each command in the sequence
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()

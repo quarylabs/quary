@@ -1,15 +1,15 @@
 {
   "name": "@quary/root",
   "scripts": {
-    "dev:extension": "pnpm --parallel --filter \"quary-extension*\" dev",
-    "ci": "pnpm lint && pnpm build && pnpm test && pnpm build-storybook && pnpm run -r vscode:package",
-    "build": "pnpm -r run build",
-    "build-storybook": "pnpm -r run build-storybook",
-    "build_extension": "pnpm -r --filter \"quary-extension...\" run build && pnpm -r --filter \"quary-extension\" run vscode:package",
-    "test": "CI=true pnpm -r run test",
-    "lint": "prettier --check . && pnpm -r run lint",
-    "fmt": "prettier -w .",
-    "storybook": "pnpm --filter \"quary-extension-ui\" storybook",
+    "dev:extension": "bazelisk run //:ibazel -- run //js/packages/quary-extension:browser -- \"$PWD/rust/core/src/init\"",
+    "ci": "bazelisk build //... && bazelisk test //...",
+    "build": "bazelisk build //js/packages/proto:build //js/packages/quary-extension-bus:typecheck //js/packages/quary-extension:build",
+    "build-storybook": "bazelisk build //js/packages/quary-extension-ui:storybook",
+    "build_extension": "bazelisk build //js/packages/quary-extension:vsix",
+    "test": "bazelisk test //js/...",
+    "lint": "bazelisk test //:prettier_check //js/packages/quary-extension:eslint_check //js/packages/quary-extension-ui:eslint_check",
+    "fmt": "bazelisk run //:prettier_fix",
+    "storybook": "bazelisk run //js/packages/quary-extension-ui:storybook_dev",
     "audit": "pnpm audit --recursive --all"
   },
   "engines": {
@@ -21,5 +21,8 @@
     "@commitlint/config-conventional": "^19.8.1",
     "prettier": "^3.7.4",
     "prettier-plugin-tailwindcss": "^0.6.14"
+  },
+  "devDependencies": {
+    "@bazel/ibazel": "0.28.0"
   }
 }

@@ -1,16 +1,16 @@
+load("@rules_pkg//pkg:zip.bzl", "pkg_zip")
 load("@crates//:defs.bzl", "aliases", "all_crate_deps")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
-load("@rules_rust//rust:defs.bzl", "rust_binary")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
 
 exports_files(["Cargo.toml"])
 
 cargo_build_script(
     name = "build-script",
     srcs = ["build.rs"],
+    compile_data = ["//:Cargo.toml"],
     data = ["Cargo.toml"],
     deps = all_crate_deps(build = True),
-    rustc_env = {"CARGO_PKG_VERSION": "0.10.1"},
-    version = "0.10.1",
 )
 
 rust_binary(
@@ -19,7 +19,6 @@ rust_binary(
     srcs = glob(["src/**/*.rs"]),
     proc_macro_deps = all_crate_deps(proc_macro = True),
     visibility = ["//visibility:public"],
-    version = "0.10.1",
     deps = all_crate_deps(normal = True) + [
         ":build-script",
         "//proto/gen/rust:quary-proto",
@@ -33,4 +32,65 @@ filegroup(
     name = "test_fixtures",
     srcs = glob(["tests/**"]),
     visibility = ["//visibility:public"],
+)
+
+rust_test(
+    name = "quary-unit-test",
+    crate = ":quary",
+)
+
+rust_test(
+    name = "cli-test",
+    size = "large",
+    srcs = [
+        "tests/cli_test.rs",
+        "tests/common/mod.rs",
+    ],
+    aliases = aliases(normal = True, normal_dev = True),
+    crate_root = "tests/cli_test.rs",
+    data = [":quary"],
+    env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    env_inherit = ["DOCKER_HOST", "DOCKER_CONFIG", "HOME"],
+    # The Postgres integration tests use the host Docker daemon.
+    tags = ["docker", "no-remote-exec", "no-sandbox"],
+    visibility = ["//:__pkg__"],
+    deps = all_crate_deps(normal = True, normal_dev = True) + [
+        "//rust/core:quary-core",
+        "//rust/quary-databases:quary-databases",
+    ],
+)
+
+rust_test(
+    name = "compile-test",
+    srcs = [
+        "tests/common/mod.rs",
+        "tests/compile_test.rs",
+    ],
+    aliases = aliases(normal_dev = True),
+    crate_root = "tests/compile_test.rs",
+    data = [":quary"],
+    env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    visibility = ["//:__pkg__"],
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_test(
+    name = "init-test",
+    srcs = [
+        "tests/common/mod.rs",
+        "tests/init_test.rs",
+    ],
+    aliases = aliases(normal_dev = True),
+    crate_root = "tests/init_test.rs",
+    data = [":quary"],
+    env = {"QUARY_TEST_BINARY": "$(rootpath :quary)"},
+    visibility = ["//:__pkg__"],
+    deps = all_crate_deps(normal_dev = True),
+)
+
+pkg_zip(
+    name = "release_archive",
+    srcs = [":quary"],
+    mode = "0755",
+    out = "quary.zip",
 )

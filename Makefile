@@ -4,25 +4,15 @@ bump_version_patch: ## Bumps the extension version as a patch
 
 .PHONY: proto
 proto: proto_fmt ## Generate the proto code
-	rm -rf proto/gen
-	buf lint
-	buf build --exclude-source-info -o -#format=json | jq '.file[] | .package'
-	buf generate
-	ln proto/.hacking/Cargo.toml proto/gen/rust/Cargo.toml
-	mv proto/gen/rust/src/quary.service.v1.rs proto/gen/rust/src/lib.rs
-	cargo fmt
-	rm -rf js/packages/proto/src/generated/
-	mkdir -p js/packages/proto/src/generated/
-	cp -a ./proto/gen/ts/. js/packages/proto/src/generated/
-	pnpm run fmt
+	bazelisk run //:proto_generate
 
 .PHONY: proto_breaking
 proto_breaking: ## Check for breaking changes in the proto code
-	buf breaking --against '.git#branch=main'
+	bazelisk run //:buf -- breaking --against '.git#branch=main'
 
 .PHONY: proto_fmt
 proto_fmt: ## Format the proto code
-	buf format -w
+	bazelisk run //:buf -- format -w
 
 .PHONY: sql_fix_template
 sql_fix_template: ## Fix the sql code
@@ -31,29 +21,30 @@ sql_fix_template: ## Fix the sql code
 
 .PHONY: sql_lint_template
 sql_lint_template: ## Lint the sql code
-	cd rust/core/src/init && sqruff lint .
-	cd rust/core/src/init_duckdb && sqruff lint .
+	bazelisk test //:sql_template_lint
 
 .PHONY: rust_build
 rust_build: ## Builds the rust code
-	cargo build --locked
+	bazelisk build //rust/...
 	
 .PHONY: rust_build_wasm
 rust_build_wasm: ## Builds the rust wasm code
-	RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo build --locked --target=wasm32-unknown-unknown --release --package="quary-wasm-bindgen"
-	wasm-bindgen --out-dir=js/packages/quary-extension/src/rust_wasm --target=web --omit-default-module-path "target/wasm32-unknown-unknown/release/quary_wasm_bindgen.wasm"
+	bazelisk build //rust/wasm-binding:wasm
+	mkdir -p js/packages/quary-extension/src/rust_wasm
+	cp -R bazel-bin/rust/wasm-binding/wasm/. js/packages/quary-extension/src/rust_wasm/
 
 .PHONY: rust_fmt
 rust_fmt: ## Formats the rust code
-	cargo fmt
+	bazelisk run @rules_rust//tools/rustfmt:target_aware_rustfmt
 
 .PHONY: rust_lint
 rust_lint: ## Lints the rust code
-	cargo fmt --check && cargo clippy
+	bazelisk test //:rustfmt_check
+	bazelisk build //:clippy_check
 
 .PHONY: rust_test
 rust_test: ## Runs the rust tests
-	cargo test
+	bazelisk test //rust/...
 
 .PHONY: rust_ci
 rust_ci: rust_test rust_fmt rust_lint rust_build check_versions_match ## Runs the rust ci commands
@@ -67,9 +58,7 @@ markdown_lint_fix: ## Fixes markdown lint errors
 	docker run -v $(shell pwd):/workdir ghcr.io/igorshubovych/markdownlint-cli:latest "docs/**/*.md" --fix
 
 .PHONY: ci
-ci: ratchet_check proto rust_ci proto_breaking sql_lint_template ## Runs everything
-	pnpm install
-	pnpm run ci
+ci: bazel_build bazel_test proto_breaking ## Run the Bazel build, tests, and protobuf compatibility check
 
 .PHONY: act
 act: ## Runs act which runs the ci locally
@@ -85,23 +74,23 @@ ratchet_update: ## Updates all the Github workflow versions
 
 .PHONY: ratchet_check
 ratchet_check: ## Checks all the Github workflow versions
-	ratchet check .github/workflows/*
+	bazelisk test //:ratchet_check
 
 .PHONY: bash_lint
 bash_lint: ## Lints all the bash scripts
-	./.hacking/scripts/bash_lint.sh
+	bazelisk test //:shellcheck
 
 .PHONY: check_versions_match
 check_versions_match: ## Checks the version of the extension matches the CLI
-	./.hacking/scripts/check_versions_match.sh $(GITHUB_RELEASE_VERSION)
+	bazelisk test //:check_versions_match --test_arg="$(GITHUB_RELEASE_VERSION)"
 
 .PHONY: prettier_fmt
-prettier_fmt: ## Formats all the yaml files
-	pnpm prettier --write **/*.{yaml,yml}
+prettier_fmt: ## Formats YAML files
+	bazelisk run //:prettier_fix -- '**/*.{yaml,yml}'
 
 .PHONY: prettier_lint
 prettier_lint: ## Lints all the yaml files
-	pnpm prettier --check **/*.{yaml,yml}
+	bazelisk test //:prettier_check
 
 .PHONY: help
 help: ## Display this help screen

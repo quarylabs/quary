@@ -1,6 +1,9 @@
+load("@npm//:@bazel/ibazel/package_json.bzl", ibazel_bin = "bin")
+load("@npm//:@commitlint/cli/package_json.bzl", commitlint_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@rules_shellcheck//:def.bzl", "shellcheck_test")
 
@@ -58,29 +61,33 @@ prettier_bin.prettier_test(
 )
 
 prettier_bin.prettier_binary(
-    name = "prettier_fix",
-    args = [
-        "--write",
-        "--config",
-        "prettier.config.mjs",
-        ".",
-    ],
-    chdir = package_name(),
+    name = "prettier_write",
     data = [
         ":node_modules/prettier",
         ":node_modules/prettier-plugin-tailwindcss",
-        ":prettier_srcs",
-        ".prettierignore",
         "prettier.config.mjs",
     ],
-    env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
+)
+
+sh_binary(
+    name = "prettier_fix",
+    srcs = [".hacking/scripts/prettier_fix.sh"],
+    args = ["$(rootpath :prettier_write)"],
+    data = [":prettier_write"],
+)
+
+commitlint_bin.commitlint_binary(
+    name = "commitlint",
+    data = [
+        ":node_modules/@commitlint/config-conventional",
+        "commitlint.config.js",
+    ],
 )
 
 shellcheck_test(
     name = "shellcheck",
     size = "small",
     data = glob([".hacking/scripts/*.sh"]),
-    severity = "warning",
 )
 
 sh_test(
@@ -100,6 +107,49 @@ sh_test(
     ],
 )
 
+sh_test(
+    name = "sql_template_lint",
+    size = "small",
+    srcs = [".hacking/scripts/sql_template_lint.sh"],
+    args = ["$(rootpath @sqruff//:cli)"],
+    data = [
+        "//rust/core:sql_templates",
+        "@sqruff//:cli",
+    ],
+)
+
+sh_binary(
+    name = "buf",
+    srcs = [".hacking/scripts/buf.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = ["@buf//:cli"],
+)
+
+sh_test(
+    name = "proto_check",
+    size = "small",
+    srcs = [".hacking/scripts/proto_check.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = glob(["proto/quary/**/*.proto"]) + [
+        "buf.work.yaml",
+        "proto/buf.yaml",
+        "@buf//:cli",
+    ],
+)
+
+sh_binary(
+    name = "proto_generate",
+    srcs = [".hacking/scripts/proto_generate.sh"],
+    args = [
+        "$(rootpath @buf//:cli)",
+        "$(rootpath @rules_rust//rust/toolchain:current_rustfmt_toolchain)",
+    ],
+    data = [
+        "@buf//:cli",
+        "@rules_rust//rust/toolchain:current_rustfmt_toolchain",
+    ],
+)
+
 RUST_TARGETS = [
     "//proto/gen/rust:quary-proto",
     "//rust/cli:quary",
@@ -112,10 +162,20 @@ RUST_TARGETS = [
 
 rustfmt_test(
     name = "rustfmt_check",
-    targets = RUST_TARGETS,
+    targets = RUST_TARGETS + [
+        "//rust/cli:cli-test",
+        "//rust/cli:compile-test",
+        "//rust/cli:init-test",
+    ],
 )
 
 rust_clippy(
     name = "clippy_check",
     deps = RUST_TARGETS,
+)
+
+ibazel_bin.ibazel_binary(
+    name = "ibazel",
+    args = ["-bazel_path", "bazelisk"],
+    env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
 )

@@ -9,6 +9,7 @@ bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
 bazel_dep(name = "aspect_rules_js", version = "3.2.2")
 bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_nodejs", version = "6.7.3")
+bazel_dep(name = "rules_pkg", version = "1.0.1")
 bazel_dep(name = "rules_rust", version = "0.68.1")
 bazel_dep(name = "rules_rust_wasm_bindgen", version = "0.68.1")
 bazel_dep(name = "rules_shell", version = "0.6.1")
@@ -16,7 +17,7 @@ bazel_dep(name = "rules_shellcheck", version = "0.4.0")
 
 # Platform-aware tool downloads.
 tools = use_extension("//:tools.bzl", "tools")
-use_repo(tools, "ratchet")
+use_repo(tools, "buf", "ratchet", "sqruff")
 
 # Hermetic Node.js and pnpm toolchains.
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
@@ -122,6 +123,12 @@ register_toolchains(
 
 # Resolve third-party crates from the checked-in Cargo manifests and lockfile.
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+# DuckDB needs C++17 on MSVC. Apply this after the bundled build script's flags.
+crate.annotation_select(
+    crate = "libduckdb-sys",
+    build_script_env = {"_CL_": "/std:c++17"},
+    triples = ["x86_64-pc-windows-msvc"],
+)
 crate.from_cargo(
     name = "crates",
     cargo_lockfile = "//:Cargo.lock",
@@ -134,6 +141,17 @@ crate.from_cargo(
         "//rust/pbjson-types:Cargo.toml",
         "//rust/quary-databases:Cargo.toml",
         "//rust/wasm-binding:Cargo.toml",
+    ],
+    # Keep rules_rust's default platforms and include Intel macOS for releases.
+    supported_platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "wasm32-unknown-unknown",
+        "wasm32-wasip1",
+        "x86_64-apple-darwin",
+        "x86_64-pc-windows-msvc",
+        "x86_64-unknown-linux-gnu",
+        "x86_64-unknown-nixos-gnu",
     ],
 )
 use_repo(crate, "crates")
