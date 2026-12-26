@@ -8,10 +8,9 @@ exports_files(["Cargo.toml"])
 cargo_build_script(
     name = "build-script",
     srcs = ["build.rs"],
+    compile_data = ["//:Cargo.toml"],
     data = ["Cargo.toml"],
     deps = all_crate_deps(build = True),
-    rustc_env = {"CARGO_PKG_VERSION": "0.10.1"},
-    version = "0.10.1",
 )
 
 rust_binary(
@@ -20,7 +19,6 @@ rust_binary(
     srcs = glob(["src/**/*.rs"]),
     proc_macro_deps = all_crate_deps(proc_macro = True),
     visibility = ["//visibility:public"],
-    version = "0.10.1",
     deps = all_crate_deps(normal = True) + [
         ":build-script",
         "//proto/gen/rust:quary-proto",

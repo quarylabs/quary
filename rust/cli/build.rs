@@ -1,8 +1,14 @@
 use regex::Regex;
-use std::env;
 
 fn main() {
-    let package_version = env!("CARGO_PKG_VERSION");
+    let workspace_manifest = include_str!("../../Cargo.toml");
+    let version_pattern = Regex::new(r#"(?m)^version\s*=\s*"([^"]+)""#).unwrap();
+    let package_version = version_pattern
+        .captures(workspace_manifest)
+        .expect("workspace package version")
+        .get(1)
+        .unwrap()
+        .as_str();
 
     // read toml file
     let toml = std::fs::read_to_string("Cargo.toml").unwrap();
