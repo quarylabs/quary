@@ -105,7 +105,8 @@ jobs:
         run: make rust_build
   rust-build-windows:
     name: Rust Build Windows
-    runs-on: windows-latest
+    # DuckDB 1.3.2 bundles fmt that needs stdext::checked_array_iterator, removed in VS 2026.
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
       - name: Install Rust toolchain
