@@ -1,6 +1,6 @@
 .PHONY: bump_version_patch
 bump_version_patch: ## Bumps the extension version as a patch
-	npm version patch --prefix js/packages/quary-extension
+	bazelisk run //:npm -- version patch --prefix js/packages/quary-extension
 
 .PHONY: proto
 proto: proto_fmt ## Generate the proto code
@@ -16,8 +16,7 @@ proto_fmt: ## Format the proto code
 
 .PHONY: sql_fix_template
 sql_fix_template: ## Fix the sql code
-	cd rust/core/src/init && sqlfluff fix .
-	cd rust/core/src/init_duckdb && sqlfluff fix .
+	bazelisk run //tools/sqlfluff:fix_templates
 
 .PHONY: sql_lint_template
 sql_lint_template: ## Lint the sql code
@@ -51,11 +50,11 @@ rust_ci: rust_test rust_fmt rust_lint rust_build check_versions_match ## Runs th
 
 .PHONY: markdown_lint
 markdown_lint: ## Lints markdown
-	docker run -v $(shell pwd):/workdir ghcr.io/igorshubovych/markdownlint-cli:latest "docs/**/*.md"
+	bazelisk run //:markdownlint -- "docs/**/*.md"
 
 .PHONY: markdown_lint_fix
 markdown_lint_fix: ## Fixes markdown lint errors
-	docker run -v $(shell pwd):/workdir ghcr.io/igorshubovych/markdownlint-cli:latest "docs/**/*.md" --fix
+	bazelisk run //:markdownlint -- "docs/**/*.md" --fix
 
 .PHONY: ci
 ci: bazel_build bazel_test proto_breaking ## Run the Bazel build, tests, and protobuf compatibility check
@@ -66,11 +65,11 @@ act: ## Runs act which runs the ci locally
 
 .PHONY: ratchet_pin
 ratchet_pin: ## Pins all the Github workflow versions
-	ratchet pin .github/workflows/*
+	bazelisk run //:ratchet -- pin .github/workflows/*
 
 .PHONY: ratchet_update
 ratchet_update: ## Updates all the Github workflow versions
-	ratchet update .github/workflows/*
+	bazelisk run //:ratchet -- update .github/workflows/*
 
 .PHONY: ratchet_check
 ratchet_check: ## Checks all the Github workflow versions

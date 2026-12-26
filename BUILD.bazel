@@ -1,6 +1,8 @@
+load("@aspect_rules_js//js:defs.bzl", "js_binary")
 load("@npm//:@bazel/ibazel/package_json.bzl", ibazel_bin = "bin")
 load("@npm//:@commitlint/cli/package_json.bzl", commitlint_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@npm//:markdownlint-cli/package_json.bzl", markdownlint_bin = "bin")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
@@ -120,9 +122,27 @@ sh_test(
 
 sh_binary(
     name = "buf",
-    srcs = [".hacking/scripts/buf.sh"],
+    srcs = [".hacking/scripts/run_workspace_tool.sh"],
     args = ["$(rootpath @buf//:cli)"],
     data = ["@buf//:cli"],
+)
+
+sh_binary(
+    name = "ratchet",
+    srcs = [".hacking/scripts/run_workspace_tool.sh"],
+    args = ["$(rootpath @ratchet//:ratchet)"],
+    data = ["@ratchet//:ratchet"],
+)
+
+markdownlint_bin.markdownlint_binary(
+    name = "markdownlint",
+    env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
+)
+
+js_binary(
+    name = "npm",
+    entry_point = ".hacking/scripts/npm.cjs",
+    include_npm = True,
 )
 
 sh_test(
