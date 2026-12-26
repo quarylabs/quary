@@ -1,6 +1,7 @@
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@rules_shellcheck//:def.bzl", "shellcheck_test")
 
@@ -108,6 +109,38 @@ sh_test(
     data = [
         "//rust/core:sql_templates",
         "@sqruff//:cli",
+    ],
+)
+
+sh_binary(
+    name = "buf",
+    srcs = [".hacking/scripts/buf.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = ["@buf//:cli"],
+)
+
+sh_test(
+    name = "proto_check",
+    size = "small",
+    srcs = [".hacking/scripts/proto_check.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = glob(["proto/quary/**/*.proto"]) + [
+        "buf.work.yaml",
+        "proto/buf.yaml",
+        "@buf//:cli",
+    ],
+)
+
+sh_binary(
+    name = "proto_generate",
+    srcs = [".hacking/scripts/proto_generate.sh"],
+    args = [
+        "$(rootpath @buf//:cli)",
+        "$(rootpath @rules_rust//rust/toolchain:current_rustfmt_toolchain)",
+    ],
+    data = [
+        "@buf//:cli",
+        "@rules_rust//rust/toolchain:current_rustfmt_toolchain",
     ],
 )
 
