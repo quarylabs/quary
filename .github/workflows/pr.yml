@@ -105,7 +105,10 @@ jobs:
         run: make rust_build
   rust-build-windows:
     name: Rust Build Windows
-    runs-on: windows-latest
+    env:
+      _CL_: /std:c++17
+    # The bundled DuckDB fmt headers require the VS 2022 standard library.
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
       - name: Install Rust toolchain
@@ -162,6 +165,32 @@ jobs:
         run: bazelisk build --config=ci //...
       - name: Run all tests
         run: bazelisk test --config=ci //...
+  bazel-cli-archives:
+    name: Bazel CLI archive (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-22.04
+          - ubuntu-22.04-arm
+          - macos-15
+          - macos-15-intel
+          - windows-2022
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # ratchet:bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update --yes && sudo apt-get install --yes libkrb5-dev libssl-dev lld pkg-config
+      - name: Build release archive
+        run: bazelisk build --config=ci //rust/cli:release_archive
+      - name: Run Bazel-built CLI
+        run: bazelisk run --config=ci //rust/cli:quary -- --version
   bazel-lockfile:
     name: Bazel Lockfile Check
     runs-on: ubuntu-latest
