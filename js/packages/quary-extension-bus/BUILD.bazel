@@ -1,9 +1,23 @@
 load("@aspect_rules_js//js:defs.bzl", "js_library")
 load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@npm//js/packages/quary-extension-bus:jest/package_json.bzl", jest_bin = "bin")
 
 exports_files(["package.json"])
 
 npm_link_all_packages(name = "node_modules")
+
+jest_bin.jest_test(
+    name = "jest_test",
+    size = "small",
+    args = ["--ci", "--runInBand", "--no-cache"],
+    chdir = package_name(),
+    data = [
+        ":node_modules",
+        ":prettier_srcs",
+        "//js/packages/proto:node_modules",
+        "//js/packages/proto:pkg",
+    ],
+)
 
 alias(
     name = "pkg",
