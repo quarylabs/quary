@@ -4,6 +4,8 @@ load("@npm//js/packages/quary-extension-bus:jest/package_json.bzl", jest_bin = "
 
 load("@npm//js/packages/quary-extension-bus:typescript/package_json.bzl", tsc_bin = "bin")
 
+load("@npm//js/packages/quary-extension-bus:typescript/package_json.bzl", tsc_bin = "bin")
+
 exports_files(["package.json"])
 
 npm_link_all_packages(name = "node_modules")
