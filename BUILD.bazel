@@ -1,3 +1,7 @@
+load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@aspect_bazel_lib//lib:directory_path.bzl", "directory_path")
+load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("@npm//:@commitlint/cli/package_json.bzl", commitlint_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
@@ -128,29 +132,71 @@ sh_binary(
     data = ["@buf//:cli"],
 )
 
+copy_to_directory(
+    name = "proto_workspace",
+    srcs = glob(["proto/quary/**/*.proto"]) + [
+        "buf.gen.yaml",
+        "buf.work.yaml",
+        "proto/buf.yaml",
+    ],
+)
+
 sh_test(
     name = "proto_check",
     size = "small",
     srcs = [".hacking/scripts/proto_check.sh"],
-    args = ["$(rootpath @buf//:cli)"],
-    data = glob(["proto/quary/**/*.proto"]) + [
-        "buf.work.yaml",
-        "proto/buf.yaml",
+    args = [
+        "$(rootpath @buf//:cli)",
+        "$(rootpath :proto_workspace)",
+    ],
+    data = [
+        ":proto_workspace",
         "@buf//:cli",
     ],
 )
 
-sh_binary(
-    name = "proto_generate",
-    srcs = [".hacking/scripts/proto_generate.sh"],
-    args = [
-        "$(rootpath @buf//:cli)",
-        "$(rootpath @rules_rust//rust/toolchain:current_rustfmt_toolchain)",
-    ],
-    data = [
+# Buf calls remote plugins only when developers request regeneration.
+run_binary(
+    name = "proto_codegen",
+    srcs = [
+        ":proto_workspace",
+        ".rustfmt.toml",
         "@buf//:cli",
         "@rules_rust//rust/toolchain:current_rustfmt_toolchain",
     ],
+    args = [
+        "$(execpath @buf//:cli)",
+        "$(execpath @rules_rust//rust/toolchain:current_rustfmt_toolchain)",
+        "$(execpath :proto_workspace)",
+        "$(RULEDIR)/proto_output",
+    ],
+    execution_requirements = {"requires-network": "1"},
+    out_dirs = ["proto_output"],
+    tags = ["manual"],
+    tool = ".hacking/scripts/proto_generate.sh",
+)
+
+[
+    directory_path(
+        name = "proto_" + path,
+        directory = ":proto_codegen",
+        path = "proto/gen/" + path,
+        tags = ["manual"],
+    )
+    for path in ["es", "json_schema", "rust/src", "ts"]
+]
+
+write_source_files(
+    name = "proto_generate",
+    diff_test = False,
+    files = {
+        "js/packages/proto/src/generated": ":proto_ts",
+        "proto/gen/es": ":proto_es",
+        "proto/gen/json_schema": ":proto_json_schema",
+        "proto/gen/rust/src": ":proto_rust/src",
+        "proto/gen/ts": ":proto_ts",
+    },
+    tags = ["manual"],
 )
 
 RUST_TARGETS = [
