@@ -8,8 +8,8 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.10.2",
-    "@types/node": "^20.19.27",
-    "protobufjs": "^7.5.4"
+    "@types/node": "^20.19.43",
+    "protobufjs": "^7.6.6"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

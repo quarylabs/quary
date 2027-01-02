@@ -1,11 +1,7 @@
 export type JSONStruct = { [x: string]: JSONValue }
 
 export type JSONValue =
-  | string
-  | number
-  | boolean
-  | { [x: string]: JSONValue }
-  | Array<JSONValue>
+  string | number | boolean | { [x: string]: JSONValue } | Array<JSONValue>
 
 export type JSONValueWithNulls =
   | string
