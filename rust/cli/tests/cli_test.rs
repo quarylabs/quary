@@ -1,6 +1,8 @@
-use assert_cmd::Command;
+mod common;
+
 use chrono::NaiveDateTime;
 use chrono::Utc;
+use common::quary;
 use quary_core::databases::DatabaseConnection;
 use quary_databases::databases_duckdb;
 use quary_databases::databases_redshift;
@@ -11,8 +13,6 @@ use testcontainers::ContainerRequest;
 use testcontainers_modules::postgres::Postgres as TestcontainersPostgres;
 #[test]
 fn test_cli_in_memory() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
@@ -29,8 +29,7 @@ fn test_cli_in_memory() {
 
     // Execute each command in the sequence
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -40,15 +39,12 @@ fn test_cli_in_memory() {
 
 #[test]
 fn test_rust_run_sqlite() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init", "-t=sqlite"])
         .assert()
@@ -76,8 +72,7 @@ sqlite:
     ];
 
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -87,15 +82,12 @@ sqlite:
 
 #[test]
 fn test_rust_run_duckdb_in_memory() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init", "-t=duckdb"])
         .assert()
@@ -105,8 +97,7 @@ fn test_rust_run_duckdb_in_memory() {
     let commands = vec![vec!["compile"], vec!["build"], vec!["test", "-s"]];
 
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -116,15 +107,12 @@ fn test_rust_run_duckdb_in_memory() {
 
 #[test]
 fn test_rust_run_duckdb_in_memory_with_schema() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init", "-t=duckdb"])
         .assert()
@@ -141,8 +129,7 @@ duckdbInMemory:
     let commands = vec![vec!["compile"], vec!["build"], vec!["test", "-s"]];
 
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -152,15 +139,12 @@ duckdbInMemory:
 
 #[test]
 fn test_rust_run_duckdb_with_path() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init", "-t=duckdb"])
         .assert()
@@ -182,8 +166,7 @@ duckdb:
     ];
 
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -193,15 +176,12 @@ duckdb:
 
 #[test]
 fn test_rust_run_duckdb_with_schema_with_schema() {
-    let name = "quary";
-
     // Create a temporary directory
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
     // Initialise project
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init", "-t=duckdb"])
         .assert()
@@ -227,8 +207,7 @@ duckdb:
     ];
 
     for args in commands {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(args)
             .assert()
@@ -245,12 +224,10 @@ duckdb:
 #[tokio::test]
 async fn test_duckdb_snapshots() {
     // Setup
-    let name = "quary";
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["init", "--type=duckdb"])
         .assert()
@@ -299,14 +276,12 @@ async fn test_duckdb_snapshots() {
     fs::write(&quary_yaml_path, quary_yaml_content).unwrap();
 
     // Take the initial snapshot and build the project which references the snapshot
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["snapshot"])
         .assert()
         .success();
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["build"])
         .assert()
@@ -345,8 +320,7 @@ async fn test_duckdb_snapshots() {
     }
 
     // Take updated snapshot
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["snapshot"])
         .assert()
@@ -437,7 +411,6 @@ async fn test_redshift_snapshots() {
         .unwrap();
 
     // Setup
-    let name = "quary";
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
@@ -483,14 +456,12 @@ async fn test_redshift_snapshots() {
     fs::write(&schema_file, schema_content).unwrap();
 
     // Take the initial snapshot and build the project which references the snapshot
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["snapshot"])
         .assert()
         .success();
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["build"])
         .assert()
@@ -530,8 +501,7 @@ async fn test_redshift_snapshots() {
     }
 
     // Take updated snapshot
-    Command::cargo_bin(name)
-        .unwrap()
+    quary()
         .current_dir(project_dir)
         .args(vec!["snapshot"])
         .assert()
@@ -584,7 +554,6 @@ async fn test_postgres_build_model_twice() {
         .await
         .unwrap();
 
-    let name = "quary";
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
@@ -622,16 +591,14 @@ async fn test_postgres_build_model_twice() {
         "#;
     fs::write(schema_file, schema_content).unwrap();
     {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(vec!["build"])
             .assert()
             .success();
     }
     {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(vec!["build"])
             .assert()
@@ -648,7 +615,6 @@ async fn test_postgres_run_tests_from_sources() {
         .await
         .unwrap();
 
-    let name = "quary";
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
@@ -686,8 +652,7 @@ async fn test_postgres_run_tests_from_sources() {
         "#;
     fs::write(schema_file, schema_content).unwrap();
     {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(vec!["test", "-s"])
             .assert()
@@ -704,7 +669,6 @@ async fn test_postgres_run_tests_from_database_tables() {
         .await
         .unwrap();
 
-    let name = "quary";
     let temp_dir = tempdir().unwrap();
     let project_dir = temp_dir.path();
 
@@ -742,16 +706,14 @@ async fn test_postgres_run_tests_from_database_tables() {
         "#;
     fs::write(schema_file, schema_content).unwrap();
     {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(vec!["build"])
             .assert()
             .success();
     }
     {
-        Command::cargo_bin(name)
-            .unwrap()
+        quary()
             .current_dir(project_dir)
             .args(vec!["test"])
             .assert()

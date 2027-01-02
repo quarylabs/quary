@@ -1,4 +1,4 @@
-use crate::database_arrow_helper::convert_array_to_vec_string;
+use crate::database_arrow_helper::convert_snowflake_columns;
 use async_trait::async_trait;
 use quary_core::database_snowflake::{
     validate_snowfalke_account_identifier, DatabaseQueryGeneratorSnowflake,
@@ -258,7 +258,7 @@ impl DatabaseConnection for Snowflake {
                         .iter()
                         .map(|f| f.name().clone())
                         .collect::<Vec<String>>();
-                    let rows = convert_array_to_vec_string(first.columns())
+                    let rows = convert_snowflake_columns(first.columns())
                         .map_err(|e| QueryError::new(query.to_string(), e))?;
                     Ok(QueryResult {
                         columns: columns.into_iter().map(|c| (c, None)).collect(),

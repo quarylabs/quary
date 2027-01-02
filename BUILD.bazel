@@ -1,6 +1,12 @@
+load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@aspect_bazel_lib//lib:directory_path.bzl", "directory_path")
+load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
+load("@npm//:@commitlint/cli/package_json.bzl", commitlint_bin = "bin")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@npm//:prettier/package_json.bzl", prettier_bin = "bin")
 load("@rules_rust//rust:defs.bzl", "rust_clippy", "rustfmt_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@rules_shellcheck//:def.bzl", "shellcheck_test")
 
@@ -76,6 +82,14 @@ prettier_bin.prettier_binary(
     env = {"JS_BINARY__CHDIR": "$$BUILD_WORKSPACE_DIRECTORY"},
 )
 
+commitlint_bin.commitlint_binary(
+    name = "commitlint",
+    data = [
+        ":node_modules/@commitlint/config-conventional",
+        "commitlint.config.js",
+    ],
+)
+
 shellcheck_test(
     name = "shellcheck",
     size = "small",
@@ -98,6 +112,91 @@ sh_test(
         "Cargo.toml",
         "//js/packages/quary-extension:package.json",
     ],
+)
+
+sh_test(
+    name = "sql_template_lint",
+    size = "small",
+    srcs = [".hacking/scripts/sql_template_lint.sh"],
+    args = ["$(rootpath @sqruff//:cli)"],
+    data = [
+        "//rust/core:sql_templates",
+        "@sqruff//:cli",
+    ],
+)
+
+sh_binary(
+    name = "buf",
+    srcs = [".hacking/scripts/buf.sh"],
+    args = ["$(rootpath @buf//:cli)"],
+    data = ["@buf//:cli"],
+)
+
+copy_to_directory(
+    name = "proto_workspace",
+    srcs = glob(["proto/quary/**/*.proto"]) + [
+        "buf.gen.yaml",
+        "buf.work.yaml",
+        "proto/buf.yaml",
+    ],
+)
+
+sh_test(
+    name = "proto_check",
+    size = "small",
+    srcs = [".hacking/scripts/proto_check.sh"],
+    args = [
+        "$(rootpath @buf//:cli)",
+        "$(rootpath :proto_workspace)",
+    ],
+    data = [
+        ":proto_workspace",
+        "@buf//:cli",
+    ],
+)
+
+# Buf calls remote plugins only when developers request regeneration.
+run_binary(
+    name = "proto_codegen",
+    srcs = [
+        ":proto_workspace",
+        ".rustfmt.toml",
+        "@buf//:cli",
+        "@rules_rust//rust/toolchain:current_rustfmt_toolchain",
+    ],
+    args = [
+        "$(execpath @buf//:cli)",
+        "$(execpath @rules_rust//rust/toolchain:current_rustfmt_toolchain)",
+        "$(execpath :proto_workspace)",
+        "$(RULEDIR)/proto_output",
+    ],
+    execution_requirements = {"requires-network": "1"},
+    out_dirs = ["proto_output"],
+    tags = ["manual"],
+    tool = ".hacking/scripts/proto_generate.sh",
+)
+
+[
+    directory_path(
+        name = "proto_" + path,
+        directory = ":proto_codegen",
+        path = "proto/gen/" + path,
+        tags = ["manual"],
+    )
+    for path in ["es", "json_schema", "rust/src", "ts"]
+]
+
+write_source_files(
+    name = "proto_generate",
+    diff_test = False,
+    files = {
+        "js/packages/proto/src/generated": ":proto_ts",
+        "proto/gen/es": ":proto_es",
+        "proto/gen/json_schema": ":proto_json_schema",
+        "proto/gen/rust/src": ":proto_rust/src",
+        "proto/gen/ts": ":proto_ts",
+    },
+    tags = ["manual"],
 )
 
 RUST_TARGETS = [

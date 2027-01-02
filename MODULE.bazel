@@ -16,7 +16,7 @@ bazel_dep(name = "rules_shellcheck", version = "0.4.0")
 
 # Platform-aware tool downloads.
 tools = use_extension("//:tools.bzl", "tools")
-use_repo(tools, "ratchet")
+use_repo(tools, "buf", "ratchet", "sqruff")
 
 # Hermetic Node.js and pnpm toolchains.
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")

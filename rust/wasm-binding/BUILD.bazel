@@ -46,6 +46,7 @@ rust_shared_library(
 
 rust_wasm_bindgen(
     name = "wasm",
+    bindgen_flags = ["--omit-default-module-path"],
     out_name = "quary_wasm_bindgen",
     target = "web",
     visibility = ["//visibility:public"],

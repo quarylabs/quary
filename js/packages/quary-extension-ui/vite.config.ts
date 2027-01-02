@@ -22,22 +22,14 @@ export default defineConfig({
       plugins: [
         {
           name: 'rename js to txt',
-          writeBundle: () => {
-            const files = fs.readdirSync(OUTPUT_PREFIX + '/assets')
-            files.forEach((file) => {
-              if (file.endsWith('.js')) {
-                fs.renameSync(
-                  OUTPUT_PREFIX + `/assets/${file}`,
-                  OUTPUT_PREFIX + `/assets/${file.replace('.js', '.js.txt')}`,
-                )
+          writeBundle: ({ dir }) => {
+            const assetsDir = path.resolve(dir ?? OUTPUT_PREFIX, 'assets')
+            for (const file of fs.readdirSync(assetsDir)) {
+              if (file.endsWith('.js') || file.endsWith('.css')) {
+                const asset = path.join(assetsDir, file)
+                fs.renameSync(asset, asset + '.txt')
               }
-              if (file.endsWith('.css')) {
-                fs.renameSync(
-                  OUTPUT_PREFIX + `/assets/${file}`,
-                  OUTPUT_PREFIX + `/assets/${file.replace('.css', '.css.txt')}`,
-                )
-              }
-            })
+            }
           },
         },
       ],

@@ -3,6 +3,15 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
 exports_files(["Cargo.toml"])
 
+filegroup(
+    name = "sql_templates",
+    srcs = glob([
+        "src/init/**",
+        "src/init_duckdb/**",
+    ]),
+    visibility = ["//:__pkg__"],
+)
+
 rust_library(
     name = "quary-core",
     aliases = aliases(),

@@ -270,7 +270,6 @@ export class ChartEditorProvider implements vscode.CustomEditorProvider<ChartDoc
   }
 
   private async getAssets(): Promise<Result<string[]>> {
-    let allAssets: string[] = []
     const services = await getServices(this._context)
     const setupValues = await preInitSetup(services)
     if (isErr(setupValues)) {
@@ -284,7 +283,7 @@ export class ChartEditorProvider implements vscode.CustomEditorProvider<ChartDoc
     if (isErr(returned)) {
       return returned
     }
-    allAssets = returned.value.assets
+    const allAssets = returned.value.assets
       .filter(
         (asset) =>
           asset.assetType ===
@@ -293,8 +292,7 @@ export class ChartEditorProvider implements vscode.CustomEditorProvider<ChartDoc
             ListAssetsResponse_Asset_AssetType.ASSET_TYPE_SOURCE,
       )
       .map((asset) => asset.name)
-    allAssets = allAssets.sort()
-    return Ok(allAssets)
+    return Ok(allAssets.sort())
   }
 
   private async onMessage(
