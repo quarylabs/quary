@@ -30,8 +30,8 @@ sqruff-lib-dialects.workspace = true
 chrono = "0.4.44"
 assert_cmd = "2"
 tempfile = "3"
-testcontainers = "0.24"
-testcontainers-modules = { version= "0.12", features = ["postgres", "clickhouse"]}
+testcontainers = "0.29.2"
+testcontainers-modules = { version = "0.16.0", features = ["postgres", "clickhouse"] }
 
 [build-dependencies]
 regex = "1.11.1"
