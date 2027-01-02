@@ -31,7 +31,7 @@ eslint_bin.eslint_test(
 vitest_bin.vitest_test(
     name = "vitest_test",
     size = "small",
-    args = ["run", "--maxWorkers=2", "--minWorkers=1"],
+    args = ["run", "--maxWorkers=2"],
     chdir = package_name(),
     data = [
         ":node_modules",

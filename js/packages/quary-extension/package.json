@@ -252,6 +252,6 @@
     "string_decoder": "^1.4.0",
     "url-loader": "^4.1.1",
     "vm-browserify": "^1.1.2",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   }
 }
