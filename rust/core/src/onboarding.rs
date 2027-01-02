@@ -239,8 +239,14 @@ mod tests {
             deserialize_project_file_from_yaml(Cursor::new(schema_yaml)).unwrap();
         assert_eq!(deserialized_schema.models.len(), 1);
         assert_eq!(deserialized_schema.sources.len(), 1);
-        assert_eq!(deserialized_schema.models[0].name, "stg_test_table");
-        assert_eq!(deserialized_schema.sources[0].name, "raw_test_table");
+        assert_eq!(
+            deserialized_schema.models.first().unwrap().name,
+            "stg_test_table"
+        );
+        assert_eq!(
+            deserialized_schema.sources.first().unwrap().name,
+            "raw_test_table"
+        );
     }
 
     #[tokio::test]
