@@ -1236,8 +1236,7 @@ sources:
 
         let hashes = derive_hash_views(&database, &project, &graph).unwrap();
 
-        assert!(hashes.contains_key("orders_snapshot"));
-        let (hash_name, view_data) = hashes["orders_snapshot"].clone();
+        let (hash_name, view_data) = hashes.get("orders_snapshot").unwrap().clone();
         assert_eq!(hash_name, "qqq_orders_snapshot_5a9acb6");
         assert_eq!(
             view_data,

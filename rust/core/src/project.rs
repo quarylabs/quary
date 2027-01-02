@@ -1973,9 +1973,7 @@ mod tests {
         assert_eq!(model.name, "test");
         assert_eq!(model.file_path, "models/test.sql");
         // Make sure no duplicates and in alphabetical order
-        assert_eq!(model.references.len(), 2);
-        assert_eq!(model.references[0], "shift_hours");
-        assert_eq!(model.references[1], "stg_shifts");
+        assert_eq!(model.references, ["shift_hours", "stg_shifts"]);
     }
 
     #[tokio::test]
@@ -2994,7 +2992,10 @@ models:
         let project = parse_project(&fs, &database, "").await.unwrap();
 
         assert_eq!(project.snapshots.len(), 1);
-        assert_eq!(project.snapshots["orders_snapshot"], expected_snapshot);
+        assert_eq!(
+            project.snapshots.get("orders_snapshot"),
+            Some(&expected_snapshot)
+        );
     }
 
     #[tokio::test]
