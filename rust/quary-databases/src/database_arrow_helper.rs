@@ -4,8 +4,8 @@ use duckdb::arrow::record_batch::RecordBatch;
 use quary_core::databases::{QueryError, QueryResult};
 use std::sync::Arc;
 
-// DuckDB uses Arrow 58 and Snowflake uses Arrow 55. The two versions have
-// distinct Array traits, but both backends should format values identically.
+// DuckDB and Snowflake use different Arrow versions. Share the formatting
+// logic while using each driver's own Array trait.
 macro_rules! arrow_converter {
     ($name:ident, $array:ident) => {
         pub(crate) fn $name(

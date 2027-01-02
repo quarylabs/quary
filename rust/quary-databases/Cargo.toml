@@ -26,7 +26,7 @@ google-cloud-auth = { version = "0.15.0", default-features = false, features = [
 prost = "0.14"
 regex = "1.10.4"
 chrono = "0.4.38"
-duckdb = { version = "1.10506.0", features = ["bundled"] }
+duckdb = { version = "1.20001.0", features = ["bundled"] }
 snowflake-api = "0.12.0"
 clickhouse = "0.13.3"
 futures-util = "0.3.30"
