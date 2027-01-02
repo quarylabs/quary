@@ -130,10 +130,10 @@ export class AuthenticationProviderQuary
           window.showInformationMessage('Authentication succesful ✅')
           return pollResult.value
         } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : 'Unknown error'
-          window.showErrorMessage(`Authentication failed: ${errorMessage}`)
-          throw new Error(errorMessage)
+          const failure =
+            error instanceof Error ? error : new Error('Unknown error')
+          window.showErrorMessage(`Authentication failed: ${failure.message}`)
+          throw failure
         }
       },
     )
